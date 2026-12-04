@@ -64,7 +64,7 @@ same_grid <- function(r) ncol(r) == nlon && nrow(r) == nlat &&
   isTRUE(all.equal(as.vector(ext(r)), as.vector(ext(tmpl)), tolerance = 1e-6))
 
 # ---- read the whole year into memory (integer array lon x lat x day) --------
-# 2500 x 1350 x 366 integers ~ 4.9 GB -> ask for >= 24 GB in the job.
+# 2501 x 1351 x 366 integers ~ 4.9 GB; written in strips below. Job asks for 48 GB.
 arr <- array(FILL, dim = c(nlon, nlat, nday))
 log <- data.frame(date = days, file_found = FALSE, n_na = NA_integer_,
                   n_neg = NA_integer_, mean_mm = NA_real_, max_mm = NA_real_)
@@ -100,7 +100,15 @@ v_rain  <- ncvar_def("Rainf", "mm day-1", list(d_lon, d_lat, d_time), missval = 
                      compression = 4, chunksizes = c(CHUNK_XY, CHUNK_XY, nday))
 
 nc <- nc_create(out_nc, v_rain, force_v4 = TRUE)
-ncvar_put(nc, v_rain, arr)
+# Write in latitude strips (multiple of the 16-cell chunk) to keep memory low:
+# writing the whole year at once makes ncdf4 copy the full array (OOM at 32 GB).
+BAND <- 10L * CHUNK_XY
+for (j0 in seq(1L, nlat, by = BAND)) {
+  nj <- min(BAND, nlat - j0 + 1L)
+  ncvar_put(nc, v_rain, arr[, j0:(j0 + nj - 1L), , drop = FALSE],
+            start = c(1L, j0, 1L), count = c(nlon, nj, nday))
+}
+rm(arr); invisible(gc())
 ncatt_put(nc, "Rainf", "scale_factor", SCALE, prec = "double")
 ncatt_put(nc, "Rainf", "add_offset",   0,     prec = "double")
 ncatt_put(nc, "lon",  "standard_name", "longitude")

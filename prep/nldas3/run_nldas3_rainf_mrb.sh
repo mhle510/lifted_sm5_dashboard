@@ -2,7 +2,7 @@
 #SBATCH --job-name=nldas3_rainf_mrb
 #SBATCH --array=2015-2025
 #SBATCH --ntasks=1
-#SBATCH --mem=32G
+#SBATCH --mem=48G
 #SBATCH --time=03:00:00
 #SBATCH --output=nldas3_rainf_mrb_%a.out   # written in the folder you run sbatch from
 #
