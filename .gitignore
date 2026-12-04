@@ -1,0 +1,17 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+rsconnect/
+*.nc
+data/precip/
+logs/
+.DS_Store
+# machine-specific settings and local data
+paths.local.sh
+*.local.*
+.Renviron
+data/stations/*.csv
+*.log
+*.out
